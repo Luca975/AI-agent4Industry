@@ -15,6 +15,7 @@ MAX_REPLAN = 3
 MAX_NO_PLAN = 3
 MAX_INCOMPLETE = 2
 MAX_STEPS = 20
+_req = 0 #for debbugging purposes
 
 class ChatLLM(ChatOpenAI):
     def _create_chat_result(self, response, generation_info = None):
@@ -109,7 +110,9 @@ def llm_node(state:AgentState)->AgentState:
 
     curr_prompt += state["messages"][state.get("task_start",0):]
     #messages = [SystemMessage(content=SYSTEM_PROMPT)]+state["messages"]
-    response = llm.invoke(curr_prompt)
+    global _req
+    _req += 1
+    response = llm.invoke(curr_prompt, extra_headers={"X-Request-Id":f"{os.environ.get('TEST','')}req{_req}"})
     return {"messages":[response],
             "step_count": state.get("step_count",0)+1}
 
