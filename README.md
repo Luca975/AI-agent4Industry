@@ -19,17 +19,19 @@ Install it following the official guide:
  
 > **Official installation guide:** <https://github.com/NiryoRobotics/ned-ros2-driver#building-from-source>
 
-The driver lives in its own colcon workspace with its own venv, kept separated from this repo.
+The driver lives in its own colcon workspace (`~/ros2_drivers_ws`) with its own venv, kept separated from this repo.
+
 ---
 
 ## 2. PlanSys2 and the custom packages
  
 ### Install PlanSys2
  
-Install the PlanSys2 binaries following the official guide. **POPF** is the planner plugin used
-by this project.
+Install the PlanSys2 binaries following the official guide.
  
 > **Official installation guide:** <https://plansys2.github.io/getting_started/index.html#installation>
+
+PlanSys2 runs the default plan solver of the specific version installed. This project was developed and tested with PlanSys2 2.0.18, whose default solver is POPF.
 
 ### Repository layout
 
@@ -45,7 +47,8 @@ autonomous_nyrio/                     # repo = colcon workspace
 │   ├── agent_graph.py                 
 │   ├── agent_nodes.py                 
 │   ├── agent_tools.py                 
-│   ├── agent_types.py                 
+│   ├── agent_types.py
+│   ├── agent_prompts.py                 
 │   ├── plansys2_lib/                  # ROS 2 client nodes
 │   └── main.py                        # agent entry point
 ├── test_script.py
@@ -61,7 +64,7 @@ autonomous_nyrio/                     # repo = colcon workspace
 
 ### Build the custom packages
  
-These are the packages built for this project — all steps below.
+The custom packages depend on the Niryo driver interfaces, so the driver workspace must be sourced before building.
  
 ```bash
 git clone https://github.com/dessertlab/autonomous_nyrio.git
@@ -69,6 +72,7 @@ cd autonomous_nyrio
  
 # Build the C++ packages
 source /opt/ros/jazzy/setup.bash
+source ~/ros2_drivers_ws/install/setup.bash
 rosdep install --from-paths src --ignore-src -r -y
 colcon build --symlink-install
  
@@ -82,7 +86,7 @@ source install/setup.bash
 ### Create the venv
  
 ```bash
-
+cd autonomous_nyrio
 source /opt/ros/jazzy/setup.bash
 source install/setup.bash
  
@@ -95,9 +99,13 @@ source agent-env/bin/activate
  
  
 ```bash
-pip install -U --ignore-installed langgraph langchain-anthropic
-# TODO: confirm the exact Claude/LLM client package(s) used by the agent
+pip install -U --ignore-installed langgraph langchain-openai
 ```
+
+### LLM backend
+
+The agent queries an OpenAI-compatible chat endpoint, whose URL is read from `VLLM_BASE_URL`.
+Any server exposing this API can be used, provided it supports tool calling (structured `tool_calls` in the response). This project was developed with vLLM.
 
 ### Verify the environment
  
@@ -107,7 +115,8 @@ python -c "import rclpy, langgraph; print('ok')"
 ---
 
 ## 4. Running the system
- 
+
+Make sure the LLM endpoint is running and reachable at `VLLM_BASE_URL`.
 The system requires **two terminals**, run in this order from the host:
  
 ### Terminal 1 — ROS2 stack
@@ -115,7 +124,7 @@ The system requires **two terminals**, run in this order from the host:
 ```bash
 cd ~/autonomous_nyrio
 source /opt/ros/jazzy/setup.bash
-source /home/luca/ros2_drivers_ws/install/setup.bash
+source ~/ros2_drivers_ws/install/setup.bash
 source install/setup.bash
 ros2 launch bringup.launch.py
 ``` 
@@ -125,7 +134,7 @@ ros2 launch bringup.launch.py
 ```bash
 cd ~/autonomous_nyrio
 source /opt/ros/jazzy/setup.bash
-source /home/luca/ros2_drivers_ws/install/setup.bash
+source ~/ros2_drivers_ws/install/setup.bash
 source install/setup.bash
 source agent-env/bin/activate
 python3 agent/main.py
